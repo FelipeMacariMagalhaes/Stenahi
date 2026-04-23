@@ -1,17 +1,14 @@
 using UnityEngine;
-using System.Collections;
 
-public class ParticleGuide  : MonoBehaviour
+public class ParticleGuide : MonoBehaviour
 {
-     [Header("Caminho")]
+    [Header("Caminho")]
     public Transform[] pontos;
     public float speed = 2f;
-    public float waitDistance = 2f; // distância pra esperar o player
+    public float waitDistance = 2f;
 
     [Header("Player")]
     public Transform player;
-    public float followDistance = 2f;
-    public float playerFollowSpeed = 3f;
 
     [Header("Efeito")]
     public float floatAmplitude = 0.3f;
@@ -28,12 +25,11 @@ public class ParticleGuide  : MonoBehaviour
 
     void Update()
     {
-        if (pontos.Length == 0) return;
+        if (pontos.Length == 0 || player == null) return;
 
         MovePath();
-        GuideWaitCoroutine();
         FloatEffect();
-        GuidePlayer();
+        CheckPlayerDistance();
     }
 
     void MovePath()
@@ -48,9 +44,11 @@ public class ParticleGuide  : MonoBehaviour
             speed * Time.deltaTime
         );
 
-        if (Vector3.Distance(basePosition, target.position) < 0.2f)
+        float dist = Vector3.Distance(basePosition, target.position);
+
+        if (dist < 0.1f)
         {
-            waitingPlayer = true;
+            waitingPlayer = true;  
         }
     }
 
@@ -60,38 +58,20 @@ public class ParticleGuide  : MonoBehaviour
         transform.position = basePosition + new Vector3(0, offsetY, 0);
     }
 
-    void GuidePlayer()
+    void CheckPlayerDistance()
     {
-        if (player == null) return;
+        if (!waitingPlayer) return;
 
-        Vector3 targetPos = transform.position;
-        targetPos.y = player.position.y;
+        float distPlayer = Vector3.Distance(player.position, transform.position);
 
-        float dist = Vector3.Distance(player.position, targetPos);
-
-        // guia o player
-        if (dist > followDistance)
+        if (distPlayer < waitDistance)
         {
-            player.position = Vector3.MoveTowards(
-                player.position,
-                targetPos,
-                playerFollowSpeed * Time.deltaTime
-            );
-        }
-
-        // verifica se pode continuar o caminho
-        if (waitingPlayer && dist < waitDistance)
-        {
-            waitingPlayer = false;
             index++;
 
             if (index >= pontos.Length)
                 index = pontos.Length - 1;
+
+            waitingPlayer = false;
         }
-    }
-    IEnumerator GuideWaitCoroutine()
-    {
-        yield return new WaitForSeconds(3f);
-        
     }
 }
